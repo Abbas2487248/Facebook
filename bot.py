@@ -37,7 +37,7 @@ async def receive_link(update: Update, context: ContextTypes.DEFAULT_TYPE):
     global page_url
     if not allowed(update) or not update.message or not update.message.text:
         return
-    m = re.search(r"https?://\\S+", update.message.text)
+    m = re.search(r"https?://\S+", update.message.text)
     if not m:
         return
     candidate = m.group(0).rstrip(".,)")
@@ -80,13 +80,12 @@ async def start_stream(chat_id, context):
                 "ffmpeg", "-hide_banner", "-loglevel", "warning",
                 "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5",
                 "-i", media, "-map", "0:v?", "-map", "0:a?",
-                "-c", "copy", "-f", "flv", RTMP + "/" + KEY,
-                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+                "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency", "-c:a", "aac", "-b:a", "128k", "-f", "flv", RTMP + "/" + KEY,
+                stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
             await asyncio.sleep(4)
             if proc.returncode is not None:
-                err = (await proc.stderr.read()).decode("utf-8", "replace")[-900:]
                 proc = None
-                await context.bot.send_message(chat_id, "❌ فشل تشغيل FFmpeg:\\n" + err)
+                await context.bot.send_message(chat_id, "❌ FFmpeg توقف مباشرة. تحقق من RTMP ومن جلسة البث في Telegram.")
             else:
                 await context.bot.send_message(chat_id, "🟢 بدأ إرسال البث إلى Telegram. إذا طلب Telegram تأكيد بدء البث، أكّده من القناة.")
         except Exception as e:
